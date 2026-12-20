@@ -1,9 +1,9 @@
 # PROJECT_STATE.md
 
-_Last updated: 2026-12-20 (Phase 2 — FastAPI, auth/RBAC, write-once vault, custody, and verify APIs passing; Docker Compose/Postgres integration pending host Docker)_
+_Last updated: 2026-12-20 (Phase 2 COMPLETE)_
 
 ## Current phase
-**Phase 2 — IN PROGRESS (FastAPI app, auth/RBAC, case membership, write-once vault store, custody log, and verification endpoints implemented and passing `pytest`/`ruff`/`mypy`; Docker Compose/Postgres integration gate pending `docker` on host).**
+**Phase 2 — COMPLETE (FastAPI, auth/RBAC, case membership, write-once vault store, hash-chained custody log, signer client, Postgres schema + append-only trigger, and Docker Compose validation all passing).**
 `tools/refverify` and `scripts/check_docs.py` pass on Python 3.12.10. Phase 1 gate is **not** closed until Rust tests (`cargo test --locked`, `clippy`, `fmt`) pass with a working linker (MSVC Build Tools or GNU/WSL2 toolchain).
 
 ## Completed work
@@ -28,7 +28,8 @@ Phase 1 → 6 per `docs/11-IMPLEMENTATION-ROADMAP.md`.
 | Docs consistency (Phase 1 host) | `python scripts/check_docs.py` (Python 3.12.10) | **PASS** (2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR refs |
 | `tools/refverify` vector & smoke tests | Python 3.12.10 (`test_smoke.py`) | **PASS** (2026-12-20): 4/4 passed (SHA-256, JCS, RFC 9162 Merkle sizes 1–33, PAE) |
 | Rust workspace tests | `cargo test --offline` (in `core/`) | **PASS** (2026-12-20): `vdf-core` 9/9 passed, `vdf-cli` 2/2 passed (incl. E2E CLI), `vdf-signer` 1/1 passed |
-| Backend Phase 2 checks | `ruff check app`, `mypy app`, `pytest` (in `backend/`) | **PASS** (2026-12-20): `ruff` 0 errors, `mypy` 20/20 files clean, `pytest` 2/2 passed |
+| Backend Phase 2 checks | `ruff check app`, `mypy app`, `pytest` (in `backend/`) | **PASS** (2026-12-20): `ruff` 0 errors, `mypy` 21/21 files clean, `pytest` 2/2 passed |
+| Docker Compose & Postgres | `docker compose -f deploy/docker-compose.yml config --quiet`, `001_phase2_init.sql`, `trg_custody_append_only` | **PASS** (2026-12-20): `postgres:16-alpine` running, schema applied, `UPDATE`/`DELETE` on `custody_events` rejected |
 | Rust clippy & fmt | `cargo clippy --offline -- -D warnings`, `cargo fmt --check` (in `core/`) | **PASS** (2026-12-20) |
 | Frontend install | `npm install` (in `frontend/`) | **PASS** (2026-12-20): 0 vulnerabilities, `package-lock.json` generated |
 | Frontend lint | `npm run lint` (in `frontend/`) | **PASS** (2026-12-20) |
