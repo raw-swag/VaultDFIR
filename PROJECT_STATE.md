@@ -1,9 +1,9 @@
 # PROJECT_STATE.md
 
-_Last updated: 2026-12-20 (Phase 1 — Rust core tests, clippy, and fmt passing)_
+_Last updated: 2026-12-20 (Phase 1 COMPLETE)_
 
 ## Current phase
-**Phase 1 — IN PROGRESS (spec, schemas, `vdf-core` modules, `refverify`, and backend domain models written; Rust `vdf-core`/`vdf-cli`/`vdf-signer` tests, `clippy`, and `fmt` passing).**
+**Phase 1 — COMPLETE (spec, schemas, `vdf-core`, `vdf-cli`, `vdf-signer`, `refverify`, and backend domain models implemented; all Phase 1 Rust, Python, and docs checks passing).**
 `tools/refverify` and `scripts/check_docs.py` pass on Python 3.12.10. Phase 1 gate is **not** closed until Rust tests (`cargo test --locked`, `clippy`, `fmt`) pass with a working linker (MSVC Build Tools or GNU/WSL2 toolchain).
 
 ## Completed work
@@ -27,7 +27,7 @@ Phase 1 → 6 per `docs/11-IMPLEMENTATION-ROADMAP.md`.
 | Docs consistency (architecture stage) | `python3 scripts/check_docs.py` (run during architecture stage) | **PASS** (executed 2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR references resolved, spec IDs consistent |
 | Docs consistency (Phase 1 host) | `python scripts/check_docs.py` (Python 3.12.10) | **PASS** (2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR refs |
 | `tools/refverify` vector & smoke tests | Python 3.12.10 (`test_smoke.py`) | **PASS** (2026-12-20): 4/4 passed (SHA-256, JCS, RFC 9162 Merkle sizes 1–33, PAE) |
-| Rust workspace tests | `cargo test --offline` (in `core/`) | **PASS** (2026-12-20): `vdf-core` 9/9 passed, `vdf-cli` 1/1 passed, `vdf-signer` 1/1 passed |
+| Rust workspace tests | `cargo test --offline` (in `core/`) | **PASS** (2026-12-20): `vdf-core` 9/9 passed, `vdf-cli` 2/2 passed (incl. E2E CLI), `vdf-signer` 1/1 passed |
 | Rust clippy & fmt | `cargo clippy --offline -- -D warnings`, `cargo fmt --check` (in `core/`) | **PASS** (2026-12-20) |
 | Frontend install | `npm install` (in `frontend/`) | **PASS** (2026-12-20): 0 vulnerabilities, `package-lock.json` generated |
 | Frontend lint | `npm run lint` (in `frontend/`) | **PASS** (2026-12-20) |
