@@ -2,16 +2,19 @@
 
 import base64
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel
 
+from app.ai.service import AIService
 from app.auth.service import AuthStore, User
 from app.cases.service import CaseStore
 from app.core.config import Settings
 from app.custody.service import CustodyLog
 from app.evidence.vault import VaultStore
+from app.forensics.service import ForensicsService
+from app.timeline.service import TimelineStore
 
 
 class LoginRequest(BaseModel):
@@ -30,6 +33,18 @@ class IngestEvidenceRequest(BaseModel):
     expected_sha256: str | None = None
 
 
+class InvestigateRequest(BaseModel):
+    question: str
+    q: str | None = None
+    host: str | None = None
+    event_code: int | None = None
+    max_events: int = 30
+
+
+class ReviewFindingRequest(BaseModel):
+    decision: Literal["verified", "rejected"]
+
+
 def create_app(vault_root: Path | None = None) -> FastAPI:
     settings = Settings.from_env()
     root = vault_root or settings.vault_root
@@ -38,12 +53,18 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
     case_store = CaseStore()
     vault_store = VaultStore(root)
     custody_log = CustodyLog()
+    timeline_store = TimelineStore()
+    forensics_service = ForensicsService(timeline_store, custody_log)
+    ai_service = AIService(timeline_store, custody_log)
 
-    app = FastAPI(title="VaultDFIR API", version="0.2.0")
+    app = FastAPI(title="VaultDFIR API", version="0.4.0")
     app.state.auth_store = auth_store
     app.state.case_store = case_store
     app.state.vault_store = vault_store
     app.state.custody_log = custody_log
+    app.state.timeline_store = timeline_store
+    app.state.forensics_service = forensics_service
+    app.state.ai_service = ai_service
 
     def get_current_user(
         authorization: Annotated[str | None, Header()] = None,
@@ -157,5 +178,161 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
             }
             for e in custody_log.list_case(case_id)
         ]
+
+    @app.post("/cases/{case_id}/evidence/{evidence_id}/parse")
+    def parse_evidence(
+        case_id: str,
+        evidence_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        rec = vault_store.get(evidence_id)
+        if rec is None or rec.case_id != case_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="evidence not found")
+        passed, reason = vault_store.verify(evidence_id)
+        if not passed:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"evidence integrity check failed before parse: {reason}",
+            )
+        run = forensics_service.parse_artifact(
+            case_id=case_id,
+            artifact_id=evidence_id,
+            artifact_path=rec.vault_path,
+            actor=user.user_id,
+        )
+        return run.model_dump(mode="json")
+
+    @app.get("/cases/{case_id}/parse-runs/{parse_run_id}")
+    def get_parse_run(
+        case_id: str,
+        parse_run_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        run = forensics_service.get_run(parse_run_id)
+        if run is None or run.case_id != case_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="parse run not found")
+        diags = forensics_service.get_diagnostics(parse_run_id)
+        return {
+            "run": run.model_dump(mode="json"),
+            "diagnostics": [d.model_dump(mode="json") for d in diags],
+        }
+
+    @app.get("/cases/{case_id}/timeline")
+    def query_timeline(
+        case_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+        q: str | None = None,
+        host: str | None = None,
+        event_code: int | None = None,
+        severity: str | None = None,
+        cursor_ts_ns: int | None = None,
+        cursor_event_uid: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        page = timeline_store.query(
+            case_id,
+            q=q,
+            host=host,
+            event_code=event_code,
+            severity=severity,
+            cursor_ts_ns=cursor_ts_ns,
+            cursor_event_uid=cursor_event_uid,
+            limit=max(1, min(limit, 500)),
+        )
+        return {
+            "items": [e.model_dump(mode="json") for e in page.items],
+            "next_cursor": (
+                {"ts_ns": page.next_cursor[0], "event_uid": page.next_cursor[1]}
+                if page.next_cursor
+                else None
+            ),
+            "clock_skew_unknown": page.clock_skew_unknown,
+        }
+
+    @app.get("/cases/{case_id}/events/{event_uid}/source")
+    def inspect_event_source(
+        case_id: str,
+        event_uid: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        ev = timeline_store.get_event(case_id, event_uid)
+        if ev is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
+        rec = vault_store.get(ev.artifact_id)
+        if rec is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="artifact not found")
+        return forensics_service.inspect_source(
+            case_id=case_id,
+            event_uid=event_uid,
+            artifact_path=rec.vault_path,
+        )
+
+    @app.get("/cases/{case_id}/events/{event_uid}/links")
+    def get_event_links(
+        case_id: str,
+        event_uid: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> list[dict[str, object]]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        return [lk.model_dump(mode="json") for lk in timeline_store.list_links(case_id, event_uid)]
+
+    @app.post("/cases/{case_id}/ai/investigate")
+    def ai_investigate(
+        case_id: str,
+        body: InvestigateRequest,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        run, findings = ai_service.investigate(
+            case_id=case_id,
+            question=body.question,
+            actor=user.user_id,
+            q=body.q,
+            host=body.host,
+            event_code=body.event_code,
+            max_events=body.max_events,
+        )
+        return {
+            "run": run.model_dump(mode="json"),
+            "findings": [f.model_dump(mode="json") for f in findings],
+        }
+
+    @app.get("/cases/{case_id}/findings")
+    def list_findings(
+        case_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> list[dict[str, object]]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        return [f.model_dump(mode="json") for f in ai_service.list_findings(case_id)]
+
+    @app.post("/cases/{case_id}/findings/{finding_id}/review")
+    def review_finding(
+        case_id: str,
+        finding_id: str,
+        body: ReviewFindingRequest,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        updated = ai_service.review_finding(
+            case_id=case_id,
+            finding_id=finding_id,
+            decision=body.decision,
+            actor=user.user_id,
+        )
+        if updated is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="finding not found")
+        return updated.model_dump(mode="json")
 
     return app

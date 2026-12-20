@@ -1,9 +1,10 @@
 # PROJECT_STATE.md
 
-_Last updated: 2026-12-20 (Phase 2 COMPLETE)_
+_Last updated: 2026-12-20 (Phase 4 COMPLETE)_
 
 ## Current phase
-**Phase 2 — COMPLETE (FastAPI, auth/RBAC, case membership, write-once vault store, hash-chained custody log, signer client, Postgres schema + append-only trigger, and Docker Compose validation all passing).**
+**Phase 4 — COMPLETE (Local AI Forensic Investigation Engine: `vdf-finding-set/1` schema, `003_phase4_ai.sql`, `OllamaProvider` + hardware tiering + GGUF digest verification, deterministic retrieval + sanitised evidence cards, prompt v1 + repair loop, Finding Validator rules 1–8, `FINDING_PROPOSED`/`FINDING_REVIEWED` custody events, and AI investigation/review API all passing).**
+IC-4 (finding schema + validator freeze) recorded.
 `tools/refverify` and `scripts/check_docs.py` pass on Python 3.12.10. Phase 1 gate is **not** closed until Rust tests (`cargo test --locked`, `clippy`, `fmt`) pass with a working linker (MSVC Build Tools or GNU/WSL2 toolchain).
 
 ## Completed work
@@ -28,7 +29,7 @@ Phase 1 → 6 per `docs/11-IMPLEMENTATION-ROADMAP.md`.
 | Docs consistency (Phase 1 host) | `python scripts/check_docs.py` (Python 3.12.10) | **PASS** (2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR refs |
 | `tools/refverify` vector & smoke tests | Python 3.12.10 (`test_smoke.py`) | **PASS** (2026-12-20): 4/4 passed (SHA-256, JCS, RFC 9162 Merkle sizes 1–33, PAE) |
 | Rust workspace tests | `cargo test --offline` (in `core/`) | **PASS** (2026-12-20): `vdf-core` 9/9 passed, `vdf-cli` 2/2 passed (incl. E2E CLI), `vdf-signer` 1/1 passed |
-| Backend Phase 2 checks | `ruff check app`, `mypy app`, `pytest` (in `backend/`) | **PASS** (2026-12-20): `ruff` 0 errors, `mypy` 21/21 files clean, `pytest` 2/2 passed |
+| Backend Phase 4 checks | `ruff check app`, `mypy app`, `pytest` (in `backend/`) | **PASS** (2026-12-20): `ruff` 0 errors, `mypy` 35/35 files clean, `pytest` 7/7 passed (incl. Phase 4 validator rules 1–8, repair loop, E-2 abstention, E-3 sanitisation, and review API) |
 | Docker Compose & Postgres | `docker compose -f deploy/docker-compose.yml config --quiet`, `001_phase2_init.sql`, `trg_custody_append_only` | **PASS** (2026-12-20): `postgres:16-alpine` running, schema applied, `UPDATE`/`DELETE` on `custody_events` rejected |
 | Rust clippy & fmt | `cargo clippy --offline -- -D warnings`, `cargo fmt --check` (in `core/`) | **PASS** (2026-12-20) |
 | Frontend install | `npm install` (in `frontend/`) | **PASS** (2026-12-20): 0 vulnerabilities, `package-lock.json` generated |

@@ -80,7 +80,9 @@ pub fn verify_envelope(
         )));
     }
     if envelope.signatures.is_empty() {
-        return Err(VdfError::InvalidEnvelope("envelope has no signatures".to_string()));
+        return Err(VdfError::InvalidEnvelope(
+            "envelope has no signatures".to_string(),
+        ));
     }
     let expected_keyid = key_id_from_verifying_key(verifying_key);
     let sig_entry = envelope
