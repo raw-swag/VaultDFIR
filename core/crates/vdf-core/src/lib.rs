@@ -22,12 +22,16 @@ mod tests {
     use std::io::Cursor;
 
     use crate::custody::{append_custody_event, verify_chain, GENESIS_PREV_HASH};
-    use crate::envelope::{sign_envelope, verify_envelope, PAYLOAD_TYPE_CUSTODY, PAYLOAD_TYPE_MANIFEST};
+    use crate::envelope::{
+        sign_envelope, verify_envelope, PAYLOAD_TYPE_CUSTODY, PAYLOAD_TYPE_MANIFEST,
+    };
     use crate::hash::sha256_hex;
     use crate::jcs::to_jcs;
     use crate::keys::{decrypt_key_file, encrypt_key_file, generate_signing_key};
     use crate::manifest::{build_signed_manifest, digest_artifact, verify_artifact};
-    use crate::merkle::{inclusion_proof, leaf_hash, merkle_root_from_leaves, verify_inclusion_proof};
+    use crate::merkle::{
+        inclusion_proof, leaf_hash, merkle_root_from_leaves, verify_inclusion_proof,
+    };
     use proptest::prelude::*;
 
     #[test]
@@ -68,8 +72,20 @@ mod tests {
         let root = merkle_root_from_leaves(&leaves);
         for i in 0..leaves.len() {
             let proof = inclusion_proof(&leaves, i).unwrap();
-            assert!(verify_inclusion_proof(&leaves[i], i, leaves.len(), &proof, &root));
-            assert!(!verify_inclusion_proof(&leaf_hash(&[99]), i, leaves.len(), &proof, &root));
+            assert!(verify_inclusion_proof(
+                &leaves[i],
+                i,
+                leaves.len(),
+                &proof,
+                &root
+            ));
+            assert!(!verify_inclusion_proof(
+                &leaf_hash(&[99]),
+                i,
+                leaves.len(),
+                &proof,
+                &root
+            ));
         }
     }
 
@@ -91,14 +107,21 @@ mod tests {
         )
         .unwrap();
 
-        let ok = verify_artifact(&mut Cursor::new(&data), &env, &vk, Some(&summary.leaves)).unwrap();
+        let ok =
+            verify_artifact(&mut Cursor::new(&data), &env, &vk, Some(&summary.leaves)).unwrap();
         assert!(ok.passed);
         assert!(ok.mismatched_chunks.is_empty());
 
         // Flip 1 byte in chunk 1 (middle) — T-02
         let mut tampered = data.clone();
         tampered[1500] ^= 0x01;
-        let bad = verify_artifact(&mut Cursor::new(&tampered), &env, &vk, Some(&summary.leaves)).unwrap();
+        let bad = verify_artifact(
+            &mut Cursor::new(&tampered),
+            &env,
+            &vk,
+            Some(&summary.leaves),
+        )
+        .unwrap();
         assert!(!bad.passed);
         assert_eq!(bad.mismatched_chunks.len(), 1);
         assert_eq!(bad.mismatched_chunks[0].index, 1);
@@ -139,7 +162,13 @@ mod tests {
         )
         .unwrap();
 
-        let rep = verify_chain(&[e0.clone(), e1.clone()], "case-1", &sk.verifying_key(), Some((1, &h1))).unwrap();
+        let rep = verify_chain(
+            &[e0.clone(), e1.clone()],
+            "case-1",
+            &sk.verifying_key(),
+            Some((1, &h1)),
+        )
+        .unwrap();
         assert!(rep.passed);
         assert!(rep.warnings.is_empty());
 

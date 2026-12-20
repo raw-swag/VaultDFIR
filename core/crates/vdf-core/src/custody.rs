@@ -42,6 +42,7 @@ pub struct CheckpointPayload {
 }
 
 /// Build and sign a custody event envelope. Returns `(envelope, event_hash)`.
+#[allow(clippy::too_many_arguments)]
 pub fn append_custody_event(
     case_id: &str,
     event_id: &str,
@@ -120,8 +121,12 @@ pub fn verify_chain(
             return Ok(ChainVerificationReport {
                 passed: false,
                 events_checked: idx,
-                head_seq: if idx == 0 { None } else { Some((idx - 1) as u64) },
-                head_hash: Some(prev_hash),
+                head_seq: if idx == 0 {
+                    None
+                } else {
+                    Some((idx - 1) as u64)
+                },
+                head_hash: Some(prev_hash.clone()),
                 warnings,
                 error: Some(format!("event #{idx}: {e}")),
             });
@@ -137,8 +142,12 @@ pub fn verify_chain(
             return Ok(ChainVerificationReport {
                 passed: false,
                 events_checked: idx,
-                head_seq: if idx == 0 { None } else { Some((idx - 1) as u64) },
-                head_hash: Some(prev_hash),
+                head_seq: if idx == 0 {
+                    None
+                } else {
+                    Some((idx - 1) as u64)
+                },
+                head_hash: Some(prev_hash.clone()),
                 warnings,
                 error: Some(format!(
                     "event #{idx}: case_id mismatch (expected {expected_case_id}, got {})",
@@ -150,8 +159,12 @@ pub fn verify_chain(
             return Ok(ChainVerificationReport {
                 passed: false,
                 events_checked: idx,
-                head_seq: if idx == 0 { None } else { Some((idx - 1) as u64) },
-                head_hash: Some(prev_hash),
+                head_seq: if idx == 0 {
+                    None
+                } else {
+                    Some((idx - 1) as u64)
+                },
+                head_hash: Some(prev_hash.clone()),
                 warnings,
                 error: Some(format!(
                     "event #{idx}: seq mismatch (expected {idx}, got {})",
@@ -163,8 +176,12 @@ pub fn verify_chain(
             return Ok(ChainVerificationReport {
                 passed: false,
                 events_checked: idx,
-                head_seq: if idx == 0 { None } else { Some((idx - 1) as u64) },
-                head_hash: Some(prev_hash),
+                head_seq: if idx == 0 {
+                    None
+                } else {
+                    Some((idx - 1) as u64)
+                },
+                head_hash: Some(prev_hash.clone()),
                 warnings,
                 error: Some(format!(
                     "event #{idx}: prev_hash mismatch (expected {prev_hash}, got {})",
@@ -198,11 +215,9 @@ pub fn verify_chain(
                     passed: false,
                     events_checked: envelopes.len(),
                     head_seq,
-                    head_hash: Some(prev_hash),
+                    head_hash: Some(prev_hash.clone()),
                     warnings,
-                    error: Some(format!(
-                        "head mismatch: expected ({exp_seq}, {exp_hash})"
-                    )),
+                    error: Some(format!("head mismatch: expected ({exp_seq}, {exp_hash})")),
                 });
             }
         }

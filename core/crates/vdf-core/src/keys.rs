@@ -12,7 +12,9 @@ use ed25519_dalek::SigningKey;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-use crate::envelope::{key_id_from_verifying_key, sign_envelope, SignedEnvelope, PAYLOAD_TYPE_KEYREG};
+use crate::envelope::{
+    key_id_from_verifying_key, sign_envelope, SignedEnvelope, PAYLOAD_TYPE_KEYREG,
+};
 use crate::error::{Result, VdfError};
 
 pub const KEY_FILE_SPEC: &str = "vdf-key/1";
@@ -33,7 +35,13 @@ pub struct EncryptedKeyFile {
     pub ciphertext_b64: String,
 }
 
-fn derive_key(passphrase: &[u8], salt: &[u8], m_cost: u32, t_cost: u32, p_cost: u32) -> Result<[u8; 32]> {
+fn derive_key(
+    passphrase: &[u8],
+    salt: &[u8],
+    m_cost: u32,
+    t_cost: u32,
+    p_cost: u32,
+) -> Result<[u8; 32]> {
     let params = Params::new(m_cost, t_cost, p_cost, Some(32))
         .map_err(|e| VdfError::Key(format!("invalid Argon2id params: {e}")))?;
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
@@ -52,7 +60,11 @@ pub fn generate_signing_key() -> SigningKey {
 }
 
 /// Encrypt a `SigningKey` into a `vdf-key/1` structure using Argon2id + XChaCha20-Poly1305.
-pub fn encrypt_key_file(signing_key: &SigningKey, passphrase: &[u8], dev: bool) -> Result<EncryptedKeyFile> {
+pub fn encrypt_key_file(
+    signing_key: &SigningKey,
+    passphrase: &[u8],
+    dev: bool,
+) -> Result<EncryptedKeyFile> {
     let (m_cost, t_cost, p_cost) = if dev { (16_384, 2, 1) } else { (65_536, 3, 1) };
     let mut salt = [0u8; 16];
     let mut nonce = [0u8; 24];
@@ -62,7 +74,7 @@ pub fn encrypt_key_file(signing_key: &SigningKey, passphrase: &[u8], dev: bool) 
     let sym_key = derive_key(passphrase, &salt, m_cost, t_cost, p_cost)?;
     let cipher = XChaCha20Poly1305::new((&sym_key).into());
     let ct = cipher
-        .encrypt(XNonce::from_slice(&nonce), signing_key.to_bytes().as_ref())
+        .encrypt((&nonce).into(), signing_key.to_bytes().as_ref())
         .map_err(|e| VdfError::Key(format!("encryption failed: {e}")))?;
 
     let vk = signing_key.verifying_key();
@@ -88,7 +100,10 @@ pub fn decrypt_key_file(
     allow_dev: bool,
 ) -> Result<SigningKey> {
     if key_file.spec != KEY_FILE_SPEC {
-        return Err(VdfError::Key(format!("unsupported key spec: {}", key_file.spec)));
+        return Err(VdfError::Key(format!(
+            "unsupported key spec: {}",
+            key_file.spec
+        )));
     }
     if key_file.dev && !allow_dev {
         return Err(VdfError::PolicyRejected(
@@ -105,11 +120,19 @@ pub fn decrypt_key_file(
         .decode(&key_file.ciphertext_b64)
         .map_err(|e| VdfError::Key(format!("bad ciphertext: {e}")))?;
 
-    let sym_key = derive_key(passphrase, &salt, key_file.m_cost_kib, key_file.t_cost, key_file.p_cost)?;
+    let sym_key = derive_key(
+        passphrase,
+        &salt,
+        key_file.m_cost_kib,
+        key_file.t_cost,
+        key_file.p_cost,
+    )?;
     let cipher = XChaCha20Poly1305::new((&sym_key).into());
-    let pt = cipher
-        .decrypt(XNonce::from_slice(&nonce), ct.as_ref())
-        .map_err(|_| VdfError::Key("decryption failed (wrong passphrase or corrupted key)".to_string()))?;
+    let xnonce = XNonce::try_from(nonce.as_slice())
+        .map_err(|_| VdfError::Key("bad nonce length".to_string()))?;
+    let pt = cipher.decrypt(&xnonce, ct.as_ref()).map_err(|_| {
+        VdfError::Key("decryption failed (wrong passphrase or corrupted key)".to_string())
+    })?;
     let arr: [u8; 32] = pt
         .try_into()
         .map_err(|_| VdfError::Key("decrypted key is not 32 bytes".to_string()))?;
@@ -130,7 +153,11 @@ pub fn endorse_key(ork: &SigningKey, vsk: &SigningKey) -> Result<SignedEnvelope>
 }
 
 /// Sign a `vdf-keyreg/1` REVOKE entry using the offline ORK.
-pub fn revoke_key(ork: &SigningKey, key_id: &str, compromise_effective_from: &str) -> Result<SignedEnvelope> {
+pub fn revoke_key(
+    ork: &SigningKey,
+    key_id: &str,
+    compromise_effective_from: &str,
+) -> Result<SignedEnvelope> {
     let payload = serde_json::json!({
         "spec": KEYREG_SPEC,
         "action": "REVOKE",

@@ -104,7 +104,7 @@ pub fn verify_inclusion_proof(
         }
         if fn_ % 2 == 1 || fn_ == sn {
             r = node_hash(p, &r);
-            while fn_ != 0 && fn_ % 2 == 0 {
+            while fn_ != 0 && fn_.is_multiple_of(2) {
                 fn_ >>= 1;
                 sn >>= 1;
             }
@@ -129,13 +129,13 @@ pub fn serialize_leaves(leaves: &[[u8; 32]]) -> Vec<u8> {
 
 /// Deserialize raw `leaves.bin` bytes into 32-byte leaf hashes.
 pub fn deserialize_leaves(bytes: &[u8]) -> Result<Vec<[u8; 32]>> {
-    if bytes.len() % 32 != 0 {
+    if !bytes.len().is_multiple_of(32) {
         return Err(VdfError::InvalidManifest(
             "leaves.bin length is not a multiple of 32 bytes".to_string(),
         ));
     }
     let mut out = Vec::with_capacity(bytes.len() / 32);
-    for chunk in bytes.chunks_exact(32) {
+    for chunk in bytes.as_chunks::<32>().0 {
         let mut h = [0u8; 32];
         h.copy_from_slice(chunk);
         out.push(h);

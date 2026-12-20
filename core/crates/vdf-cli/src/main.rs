@@ -10,7 +10,10 @@ fn main() {
         println!("vdf {}", env!("CARGO_PKG_VERSION"));
         return;
     }
-    eprintln!("vdf {}: Phase 0 skeleton (no subcommands implemented yet)", env!("CARGO_PKG_VERSION"));
+    eprintln!(
+        "vdf {}: Phase 0 skeleton (no subcommands implemented yet)",
+        env!("CARGO_PKG_VERSION")
+    );
     std::process::exit(1);
 }
 

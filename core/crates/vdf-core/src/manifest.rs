@@ -68,9 +68,14 @@ pub struct ArtifactDigestSummary {
 }
 
 /// Stream a reader once to compute full SHA-256, chunk leaf hashes, Merkle root, and `leaves.bin` hash.
-pub fn digest_artifact<R: Read>(reader: &mut R, chunk_size: usize) -> Result<ArtifactDigestSummary> {
+pub fn digest_artifact<R: Read>(
+    reader: &mut R,
+    chunk_size: usize,
+) -> Result<ArtifactDigestSummary> {
     if chunk_size == 0 {
-        return Err(VdfError::InvalidManifest("chunk_size must be > 0".to_string()));
+        return Err(VdfError::InvalidManifest(
+            "chunk_size must be > 0".to_string(),
+        ));
     }
     let mut full_hasher = Sha256::new();
     let mut leaves: Vec<[u8; 32]> = Vec::new();
