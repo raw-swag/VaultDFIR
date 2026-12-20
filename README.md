@@ -27,7 +27,7 @@
 
 ---
 
-**VaultDFIR** is a self-hosted, single-organization workbench for ingesting digital evidence, preserving and proving its cryptographic integrity, parsing it deterministically into searchable multi-source timelines, and producing **source-grounded findings** with a local AI assistant. Every finding resolves to original records, and every export can be independently verified by a third party without trusting the VaultDFIR interface.
+**VaultDFIR** is a self-hosted, single-organization **Digital Forensics and Incident Response (DFIR)** workbench built for **digital evidence integrity**, verifiable **chain of custody**, and **reproducible forensic investigations**. It ingests digital evidence, preserves and proves its cryptographic integrity, parses it deterministically into searchable multi-source timelines, and assists analysts with **Local AI** to produce **source-grounded findings**. Every finding resolves to original records, and every export can be independently verified by a third party without trusting the VaultDFIR interface.
 
 > [!NOTE]
 > **Project Maturity:** VaultDFIR is currently at **Phase 0 Complete** (architecture, specifications, repository skeleton, and frontend bootstrap verified). The Rust cryptographic core, backend services, and AI pipeline are **planned** and not yet implemented. See [Current Development Status](#12-current-development-status).
@@ -273,7 +273,7 @@ flowchart LR
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query & Table | **Bootstrapped & verified** in [`frontend/`](frontend/) |
 | **Database** | PostgreSQL 16+ | Planned (Phase 2) |
 | **Storage** | Content-addressed filesystem vault (write-once, `0444`) | Planned (Phase 2) |
-| **AI** | Ollama (optional `llama.cpp`), local GGUF with SHA-256 verification | Planned (Phase 4) |
+| **AI** | Ollama (optional `llama.cpp`), local GGUF with SHA-256 verification | Planned (Phase 5) |
 | **Deployment** | Docker Compose (non-root, read-only root FS, dropped caps, internal AI net) | Skeleton in [`deploy/`](deploy/) |
 
 ---
@@ -322,6 +322,14 @@ npm run build
 
 For planned toolchain requirements (Rust, Python 3.12 + `uv`, Node.js, Docker), see [`DEVELOPMENT_GUIDE.md`](DEVELOPMENT_GUIDE.md).
 
+### Contributing to Phase 1 (Core Rust Integrity Engine)
+
+Phase 1 focuses on building `vdf-core`, `vdf-cli`, and the independent Python reference verifier (`tools/refverify/`). To get started:
+
+1. Read [`docs/04-CRYPTOGRAPHIC-ARCHITECTURE.md`](docs/04-CRYPTOGRAPHIC-ARCHITECTURE.md) and [`docs/11-IMPLEMENTATION-ROADMAP.md`](docs/11-IMPLEMENTATION-ROADMAP.md) to understand the Phase 1 scope and acceptance gates.
+2. Inspect the normative specifications in [`spec/`](spec/) and the workspace skeletons in [`core/`](core/) and [`tools/refverify/`](tools/refverify/).
+3. Review [`CLAUDE.md`](CLAUDE.md) and [`.github/CODEOWNERS`](.github/CODEOWNERS) for engineering conventions and dual-review requirements on security-critical paths.
+
 ---
 
 ## 14. Who Should Use VaultDFIR?
@@ -353,6 +361,6 @@ Licensed under the **MIT License** — Copyright (c) 2026 Saugat Rauniyar. See [
 
 ### **Every finding traceable. Every investigation reproducible. Every proof independently verifiable.**
 
-If you believe digital forensics deserves verifiable integrity and grounded local AI, **star the repository**, **watch development**, and **join us for Phase 1**.
+If you believe digital forensics deserves verifiable integrity and grounded local AI, **star the [VaultDFIR repository](https://github.com/raw-swag/VaultDFIR)**, **watch development**, and **join us for Phase 1** by reviewing the [Implementation Roadmap](docs/11-IMPLEMENTATION-ROADMAP.md) and [Development Guide](DEVELOPMENT_GUIDE.md).
 
 </div>
