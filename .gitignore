@@ -1,0 +1,50 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Evidence vault & signing keys (never commit)
+keys/
+vault/
+*.vdf-key
+
+# Rust build artifacts
+target/
+core/target/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Local AI model files
+*.gguf
+*.bin
+*.safetensors
+models/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

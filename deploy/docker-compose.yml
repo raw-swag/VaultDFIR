@@ -1,0 +1,159 @@
+# VaultDFIR Docker Compose (Phase 0 skeleton)
+#
+# All application services below run PLACEHOLDER entrypoints until their
+# respective implementation phases (Phase 1 signer, Phase 2 api/worker/postgres,
+# Phase 4 ollama, Phase 5 web). Do NOT treat this stack as functional yet.
+#
+# Copy deploy/.env.example to deploy/.env and edit values locally. Never commit .env.
+
+name: vaultdfir
+
+services:
+  web:
+    image: nginx:alpine
+    # PLACEHOLDER entrypoint: serves static notice until Phase 5 UI image exists
+    command: ["sh", "-c", "echo 'VaultDFIR web placeholder (Phase 5)'; sleep infinity"]
+    user: "101:101"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /tmp"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  api:
+    image: python:3.12-slim
+    # PLACEHOLDER entrypoint: replaced in Phase 2
+    command: ["python3", "-c", "import time; print('VaultDFIR api placeholder (Phase 2)', flush=True); time.sleep(10**9)"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    environment:
+      VDF_MODE: ${VDF_MODE:-dev}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vdf_app}:${POSTGRES_PASSWORD:-CHANGE_ME}@postgres:5432/${POSTGRES_DB:-vaultdfir}
+    volumes:
+      - vault:/vault:ro
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      signer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "print('ok')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    image: python:3.12-slim
+    # PLACEHOLDER entrypoint: replaced in Phase 2
+    command: ["python3", "-c", "import time; print('VaultDFIR worker placeholder (Phase 2)', flush=True); time.sleep(10**9)"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    environment:
+      VDF_MODE: ${VDF_MODE:-dev}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vdf_app}:${POSTGRES_PASSWORD:-CHANGE_ME}@postgres:5432/${POSTGRES_DB:-vaultdfir}
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - vault:/vault
+    networks:
+      - backend
+      - ai
+    depends_on:
+      postgres:
+        condition: service_healthy
+      signer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "print('ok')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  signer:
+    image: debian:bookworm-slim
+    # PLACEHOLDER entrypoint: replaced with vdf-signer Rust binary in Phase 1/2
+    command: ["sh", "-c", "echo 'VaultDFIR signer placeholder (Phase 1/2)'; sleep infinity"]
+    user: "10002:10002"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    environment:
+      VDF_MODE: ${VDF_MODE:-dev}
+    volumes:
+      - keys:/keys
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /keys"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    user: "70:70"
+    cap_drop:
+      - ALL
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vaultdfir}
+      POSTGRES_USER: ${POSTGRES_USER:-vdf_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vdf_app} -d ${POSTGRES_DB:-vaultdfir}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    cap_drop:
+      - ALL
+    volumes:
+      - models:/root/.ollama
+    networks:
+      - ai
+    healthcheck:
+      test: ["CMD-SHELL", "test -d /root/.ollama"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
+  ai:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  vault:
+  keys:
+  models:
