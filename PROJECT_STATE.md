@@ -1,10 +1,10 @@
 # PROJECT_STATE.md
 
-_Last updated: 2026-12-20 (Phase 0 bootstrap)_
+_Last updated: 2026-12-20 (Phase 1 partial — Rust linker blocker)_
 
 ## Current phase
-**Phase 0 bootstrap — COMPLETE (repository skeleton created; frontend checks verified; Rust/Python/Docker blocked by missing local toolchains).**
-Phase 1 has **not** started. Awaiting user approval via `EXECUTE PHASE 1`.
+**Phase 1 — IN PROGRESS (spec, schemas, `vdf-core` modules, `refverify`, and backend domain models written; Rust test execution blocked on missing MSVC `link.exe`).**
+`tools/refverify` and `scripts/check_docs.py` pass on Python 3.12.10. Phase 1 gate is **not** closed until Rust tests (`cargo test --locked`, `clippy`, `fmt`) pass with a working linker (MSVC Build Tools or GNU/WSL2 toolchain).
 
 ## Completed work
 - Both research PDFs audited; Research Validation Matrix produced (`docs/01`).
@@ -25,7 +25,9 @@ Phase 1 → 6 per `docs/11-IMPLEMENTATION-ROADMAP.md`.
 | Check | Command | Result |
 |---|---|---|
 | Docs consistency (architecture stage) | `python3 scripts/check_docs.py` (run during architecture stage) | **PASS** (executed 2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR references resolved, spec IDs consistent |
-| Docs consistency (Phase 0 host) | `python scripts/check_docs.py` | **BLOCKED** — `python`/`python3` not installed in PATH on this host |
+| Docs consistency (Phase 1 host) | `python scripts/check_docs.py` (Python 3.12.10) | **PASS** (2026-12-20): 17 files checked, 20 ADRs defined, 20 ADR refs |
+| `tools/refverify` vector & smoke tests | Python 3.12.10 (`test_smoke.py`) | **PASS** (2026-12-20): 4/4 passed (SHA-256, JCS, RFC 9162 Merkle sizes 1–33, PAE) |
+| Rust `vdf-core` tests | `cargo test --offline -p vdf-core` | **BLOCKED** (2026-12-20): `error: linker link.exe not found` (install Visual Studio Build Tools with C++ or use GNU/WSL2) |
 | Frontend install | `npm install` (in `frontend/`) | **PASS** (2026-12-20): 0 vulnerabilities, `package-lock.json` generated |
 | Frontend lint | `npm run lint` (in `frontend/`) | **PASS** (2026-12-20) |
 | Frontend typecheck | `npm run typecheck` (in `frontend/`) | **PASS** (2026-12-20) after adding `src/vite-env.d.ts` |

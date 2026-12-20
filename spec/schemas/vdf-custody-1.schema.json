@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaultdfir.local/spec/schemas/vdf-custody-1.schema.json",
+  "title": "vdf-custody/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec", "event_id", "case_id", "seq", "prev_hash", "event_type", "occurred_at", "actor", "subject", "data", "tool"],
+  "properties": {
+    "spec": { "const": "vdf-custody/1" },
+    "event_id": { "type": "string" },
+    "case_id": { "type": "string" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "prev_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "event_type": { "type": "string" },
+    "occurred_at": { "type": "string" },
+    "actor": { "type": "object" },
+    "subject": { "type": "object" },
+    "data": { "type": "object" },
+    "tool": { "type": "object" }
+  }
+}

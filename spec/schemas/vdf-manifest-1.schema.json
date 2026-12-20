@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaultdfir.local/spec/schemas/vdf-manifest-1.schema.json",
+  "title": "vdf-manifest/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec", "manifest_id", "case_id", "artifact", "acquisition", "ingest", "critical"],
+  "properties": {
+    "spec": { "const": "vdf-manifest/1" },
+    "manifest_id": { "type": "string", "minLength": 1 },
+    "case_id": { "type": "string", "minLength": 1 },
+    "artifact": {
+      "type": "object",
+      "required": ["artifact_id", "original_filename", "size_bytes", "media_type", "digests", "chunking", "merkle"],
+      "properties": {
+        "artifact_id": { "type": "string" },
+        "original_filename": { "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "media_type": { "type": "string" },
+        "digests": {
+          "type": "object",
+          "required": ["sha256"],
+          "properties": { "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+        },
+        "chunking": {
+          "type": "object",
+          "required": ["scheme", "chunk_size"],
+          "properties": {
+            "scheme": { "const": "fixed" },
+            "chunk_size": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "merkle": {
+          "type": "object",
+          "required": ["alg", "tree_size", "root", "leaf_list_sha256"],
+          "properties": {
+            "alg": { "const": "vdf-merkle-sha256-v1" },
+            "tree_size": { "type": "integer", "minimum": 0 },
+            "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "leaf_list_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          }
+        }
+      }
+    },
+    "acquisition": { "type": "object" },
+    "ingest": { "type": "object" },
+    "critical": { "type": "array", "items": { "type": "string" } }
+  }
+}

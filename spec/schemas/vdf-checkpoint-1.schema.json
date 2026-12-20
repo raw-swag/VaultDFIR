@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaultdfir.local/spec/schemas/vdf-checkpoint-1.schema.json",
+  "title": "vdf-checkpoint/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec", "case_id", "seq", "head_hash", "issued_at", "key_id"],
+  "properties": {
+    "spec": { "const": "vdf-checkpoint/1" },
+    "case_id": { "type": "string" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "head_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "issued_at": { "type": "string" },
+    "key_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

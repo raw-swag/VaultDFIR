@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaultdfir.local/spec/schemas/vdf-keyreg-1.schema.json",
+  "title": "vdf-keyreg/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec", "action", "key_id", "issued_at"],
+  "properties": {
+    "spec": { "const": "vdf-keyreg/1" },
+    "action": { "enum": ["ENDORSE", "REVOKE"] },
+    "key_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "pubkey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "not_before": { "type": "string" },
+    "not_after": { "type": "string" },
+    "compromise_effective_from": { "type": "string" },
+    "issued_at": { "type": "string" }
+  }
+}
