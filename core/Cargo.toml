@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/vdf-core",
+    "crates/vdf-cli",
+    "crates/vdf-signer",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+publish = false

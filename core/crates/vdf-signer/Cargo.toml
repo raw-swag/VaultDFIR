@@ -1,0 +1,12 @@
+[package]
+name = "vdf-signer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vdf-signer"
+path = "src/main.rs"
+
+[dependencies]
+vdf-core = { path = "../vdf-core" }

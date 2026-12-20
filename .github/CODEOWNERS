@@ -1,0 +1,10 @@
+# VaultDFIR CODEOWNERS
+# Replace @DEV1 and @DEV2 with the real GitHub usernames of both developers.
+# Security-critical paths require review by BOTH developers (CLAUDE.md §5).
+
+/core/                 @DEV1 @DEV2
+/spec/                 @DEV1 @DEV2
+/backend/app/custody/  @DEV1 @DEV2
+/backend/app/auth/     @DEV1 @DEV2
+/backend/app/ai/       @DEV1 @DEV2
+/deploy/               @DEV1 @DEV2

@@ -1,0 +1,14 @@
+# NOT YET ACTIVE — Phase 0 stub
+# Nightly fuzzing (cargo-fuzz) and container scanning (Trivy) will be enabled
+# in Phase 1 (fuzz) and Phase 2+ (container builds / Trivy).
+
+name: Nightly (stub)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Nightly fuzz and Trivy jobs are not yet active (Phase 0 stub)."

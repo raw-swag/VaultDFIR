@@ -1,0 +1,24 @@
+[project]
+name = "vdf-refverify"
+version = "0.0.0"
+description = "Independent pure-Python reference verifier for VaultDFIR (built from spec/)."
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
