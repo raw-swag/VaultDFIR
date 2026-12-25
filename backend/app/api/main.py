@@ -4,7 +4,7 @@ import base64
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -14,6 +14,7 @@ from app.cases.service import CaseStore
 from app.core.config import Settings
 from app.custody.service import CustodyLog
 from app.evidence.vault import VaultStore
+from app.export import ExportRequest, build_export_package, generate_case_report
 from app.forensics.service import ForensicsService
 from app.timeline.service import TimelineStore
 
@@ -350,6 +351,97 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
         if updated is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="finding not found")
         return updated.model_dump(mode="json")
+
+    @app.get("/cases/{case_id}/evidence")
+    def list_evidence(
+        case_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> list[dict[str, object]]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        items = [
+            ev
+            for ev in getattr(vault_store, "_records", {}).values()
+            if getattr(ev, "case_id", None) == case_id
+        ]
+        return [
+            {
+                "evidence_id": ev.evidence_id,
+                "case_id": ev.case_id,
+                "filename": ev.filename,
+                "sha256_hex": ev.sha256_hex,
+                "size_bytes": ev.size_bytes,
+                "ingested_at": getattr(ev, "ingested_at", ""),
+            }
+            for ev in items
+        ]
+
+    @app.post("/cases/{case_id}/reports/generate")
+    def generate_report(
+        case_id: str,
+        body: ExportRequest,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        case = next(
+            (c for c in case_store.list_for_user(user.user_id) if c.case_id == case_id),
+            None,
+        )
+        if case is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="case not found")
+        ev_list = list_evidence(case_id, user)
+        custody_list = [
+            {"action": e.action, "actor_id": e.actor_id}
+            for e in custody_log.list_case(case_id)
+        ]
+        findings_list = [f.model_dump(mode="json") for f in ai_service.list_findings(case_id)]
+        report = generate_case_report(
+            case={"case_id": case.case_id, "title": case.title, "created_by": case.created_by},
+            evidence_list=ev_list,
+            custody_events=custody_list,
+            findings=findings_list,
+            selected_evidence_ids=body.selected_evidence_ids,
+        )
+        return report.model_dump(mode="json")
+
+    @app.post("/cases/{case_id}/export")
+    def export_package(
+        case_id: str,
+        body: ExportRequest,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> Response:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        case = next(
+            (c for c in case_store.list_for_user(user.user_id) if c.case_id == case_id),
+            None,
+        )
+        if case is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="case not found")
+        ev_list = list_evidence(case_id, user)
+        custody_list = [
+            {"action": e.action, "actor_id": e.actor_id}
+            for e in custody_log.list_case(case_id)
+        ]
+        findings_list = [f.model_dump(mode="json") for f in ai_service.list_findings(case_id)]
+        zip_bytes = build_export_package(
+            case={"case_id": case.case_id, "title": case.title, "created_by": case.created_by},
+            evidence_list=ev_list,
+            custody_events=custody_list,
+            findings=findings_list,
+            selected_evidence_ids=body.selected_evidence_ids,
+        )
+        custody_log.append(
+            case_id=case_id,
+            action="PACKAGE_EXPORTED",
+            actor_id=user.user_id,
+        )
+        return Response(
+            content=zip_bytes,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{case_id}-export.zip"'},
+        )
 
     return app
 

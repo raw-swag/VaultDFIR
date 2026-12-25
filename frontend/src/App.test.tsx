@@ -7,7 +7,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "VaultDFIR" })).toBeInTheDocument();
     expect(
-      screen.getByText("Every finding traceable. Every investigation reproducible.")
+      screen.getByText("Digital Evidence Integrity & Investigation Workstation"),
     ).toBeInTheDocument();
   });
 });
