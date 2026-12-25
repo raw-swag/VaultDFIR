@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from app.ai.service import AIService
 from app.auth.service import AuthStore, User
 from app.cases.service import CaseStore
+from app.compliance import generate_bsa_63_annex_draft, generate_certin_draft
 from app.core.config import Settings
 from app.custody.service import CustodyLog
 from app.evidence.vault import VaultStore
@@ -442,6 +443,51 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
             media_type="application/zip",
             headers={"Content-Disposition": f'attachment; filename="{case_id}-export.zip"'},
         )
+
+    @app.post("/cases/{case_id}/compliance/bsa63-draft")
+    def bsa63_draft(
+        case_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        case = next(
+            (c for c in case_store.list_for_user(user.user_id) if c.case_id == case_id),
+            None,
+        )
+        if case is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="case not found")
+        ev_list = list_evidence(case_id, user)
+        custody_list = [
+            {"action": e.action, "actor_id": e.actor_id}
+            for e in custody_log.list_case(case_id)
+        ]
+        draft = generate_bsa_63_annex_draft(
+            case={"case_id": case.case_id, "title": case.title, "created_by": case.created_by},
+            evidence_list=ev_list,
+            custody_events=custody_list,
+        )
+        return draft.model_dump(mode="json")
+
+    @app.post("/cases/{case_id}/compliance/certin-draft")
+    def certin_draft(
+        case_id: str,
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> dict[str, object]:
+        if not case_store.is_member(case_id, user.user_id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="not a case member")
+        case = next(
+            (c for c in case_store.list_for_user(user.user_id) if c.case_id == case_id),
+            None,
+        )
+        if case is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="case not found")
+        findings_list = [f.model_dump(mode="json") for f in ai_service.list_findings(case_id)]
+        draft = generate_certin_draft(
+            case={"case_id": case.case_id, "title": case.title, "created_by": case.created_by},
+            findings=findings_list,
+        )
+        return draft.model_dump(mode="json")
 
     return app
 
