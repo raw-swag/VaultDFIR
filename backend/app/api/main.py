@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.ai.service import AIService
@@ -50,6 +51,10 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
     root = vault_root or settings.vault_root
 
     auth_store = AuthStore()
+    if settings.environment == "dev":
+        auth_store.create_user("u-admin", "admin", "admin-pass", "admin")
+        auth_store.create_user("u-inv", "alice", "secret-pass", "investigator")
+        auth_store.create_user("u-view", "bob", "viewer-pass", "viewer")
     case_store = CaseStore()
     vault_store = VaultStore(root)
     custody_log = CustodyLog()
@@ -58,6 +63,17 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
     ai_service = AIService(timeline_store, custody_log)
 
     app = FastAPI(title="VaultDFIR API", version="0.4.0")
+    if settings.environment == "dev":
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[
+                "http://127.0.0.1:5173",
+                "http://localhost:5173",
+            ],
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "Accept"],
+        )
     app.state.auth_store = auth_store
     app.state.case_store = case_store
     app.state.vault_store = vault_store
@@ -336,3 +352,6 @@ def create_app(vault_root: Path | None = None) -> FastAPI:
         return updated.model_dump(mode="json")
 
     return app
+
+
+app = create_app()

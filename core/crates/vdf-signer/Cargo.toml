@@ -2,6 +2,7 @@
 name = "vdf-signer"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [[bin]]
@@ -9,4 +10,4 @@ name = "vdf-signer"
 path = "src/main.rs"
 
 [dependencies]
-vdf-core = { path = "../vdf-core" }
+vdf-core = { version = "0.0.0", path = "../vdf-core" }
