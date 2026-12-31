@@ -223,4 +223,32 @@ export const api = {
       { method: "POST", body: JSON.stringify({ decision }) },
       token,
     ),
+
+  listEvidence: (token: string, caseId: string) =>
+    request<EvidenceItem[]>(`/cases/${encodeURIComponent(caseId)}/evidence`, {}, token),
+
+  generateReport: (token: string, caseId: string, selectedEvidenceIds?: string[]) =>
+    request<{ case_id: string; markdown: string; html: string; generated_at: string }>(
+      `/cases/${encodeURIComponent(caseId)}/reports/generate`,
+      {
+        method: "POST",
+        body: JSON.stringify({ selected_evidence_ids: selectedEvidenceIds ?? null }),
+      },
+      token,
+    ),
+
+  exportPackage: async (token: string, caseId: string, selectedEvidenceIds?: string[]) => {
+    const res = await fetch(`${API_BASE}/cases/${encodeURIComponent(caseId)}/export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ selected_evidence_ids: selectedEvidenceIds ?? null }),
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `Export failed (HTTP ${res.status})`);
+    }
+    return res.blob();
+  },
 };
