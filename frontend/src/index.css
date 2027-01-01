@@ -1,1 +1,67 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    --vdf-bg: #050B18;
+    --vdf-bg-secondary: #0A1426;
+    --vdf-sidebar: #091326;
+    --vdf-card: #101C32;
+    --vdf-elevated: #14243D;
+    --vdf-border: #21334F;
+    --vdf-primary: #168BFA;
+    --vdf-cyan: #27C7F5;
+    --vdf-success: #22C58B;
+    --vdf-warning: #F5A524;
+    --vdf-error: #F05252;
+    --vdf-text: #F4F7FC;
+    --vdf-text-muted: #94A8C5;
+  }
+
+  html,
+  body {
+    background-color: var(--vdf-bg);
+    color: var(--vdf-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050B18;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #21334F;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2E466B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

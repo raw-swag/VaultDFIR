@@ -46,7 +46,7 @@ def run_parser_sandbox(
             sys.executable,
             "-m",
             worker_module,
-            str(artifact_path),
+            str(artifact_path.resolve()),
         ]
         try:
             proc = subprocess.run(  # noqa: S603

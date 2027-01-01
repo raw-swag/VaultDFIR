@@ -67,6 +67,19 @@ class VaultStore:
     def get(self, evidence_id: str) -> StoredEvidence | None:
         return self._records.get(evidence_id)
 
+    def list_case(self, case_id: str) -> list[StoredEvidence]:
+        return [item for item in self._records.values() if item.case_id == case_id]
+
+    def read_verified_bytes(self, evidence_id: str) -> tuple[StoredEvidence, bytes] | None:
+        record = self._records.get(evidence_id)
+        if record is None:
+            return None
+        data = record.vault_path.read_bytes()
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != record.sha256_hex:
+            raise ValueError(f"evidence {evidence_id} failed SHA-256 verification")
+        return record, data
+
     def verify(self, evidence_id: str) -> tuple[bool, str]:
         """Re-hash the stored vault object and compare against recorded SHA-256."""
         record = self._records.get(evidence_id)

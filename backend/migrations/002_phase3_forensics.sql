@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS parse_runs (
     parse_run_id TEXT PRIMARY KEY,
     case_id TEXT NOT NULL REFERENCES cases(case_id),
-    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),
+    artifact_id TEXT NOT NULL REFERENCES evidence(evidence_id),
     parser_id TEXT NOT NULL,
     parser_version TEXT NOT NULL,
     upstream_version TEXT NOT NULL DEFAULT '',
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS parse_runs (
 CREATE TABLE IF NOT EXISTS events (
     event_uid TEXT PRIMARY KEY,
     case_id TEXT NOT NULL REFERENCES cases(case_id),
-    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),
+    artifact_id TEXT NOT NULL REFERENCES evidence(evidence_id),
     parse_run_id TEXT NOT NULL REFERENCES parse_runs(parse_run_id),
     ts_utc TIMESTAMPTZ NOT NULL,
     ts_ns BIGINT NOT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS parse_diagnostics (
     diagnostic_id TEXT PRIMARY KEY,
     parse_run_id TEXT NOT NULL REFERENCES parse_runs(parse_run_id),
     case_id TEXT NOT NULL REFERENCES cases(case_id),
-    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),
+    artifact_id TEXT NOT NULL REFERENCES evidence(evidence_id),
     code TEXT NOT NULL,
     severity TEXT NOT NULL CHECK (severity IN ('info', 'warning', 'error')),
     message TEXT NOT NULL,

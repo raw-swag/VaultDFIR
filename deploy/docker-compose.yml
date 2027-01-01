@@ -119,6 +119,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
     networks:
       - backend
     healthcheck:
@@ -147,7 +149,6 @@ networks:
     driver: bridge
   backend:
     driver: bridge
-    internal: true
   ai:
     driver: bridge
     internal: true
